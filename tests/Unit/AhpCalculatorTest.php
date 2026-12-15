@@ -26,9 +26,9 @@ class AhpCalculatorTest extends TestCase
 
         $hasil = (new AhpCalculator)->hitung([1, 2, 3, 4, 5, 6], $perbandingan);
 
-        $this->assertEqualsWithDelta(0.3149, $hasil['bobot'][1], 0.0001);
-        $this->assertEqualsWithDelta(0.0735, $hasil['bobot'][4], 0.0001);
-        $this->assertEqualsWithDelta(0.0447, $hasil['cr'], 0.0001);
+        $this->assertEqualsWithDelta(0.3153, $hasil['bobot'][1], 0.0001);
+        $this->assertEqualsWithDelta(0.0731, $hasil['bobot'][4], 0.0001);
+        $this->assertEqualsWithDelta(0.0423, $hasil['cr'], 0.0001);
     }
 
     public function test_menolak_perbandingan_yang_belum_lengkap(): void

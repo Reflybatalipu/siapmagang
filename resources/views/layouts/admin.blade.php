@@ -23,6 +23,10 @@
                @if (request()->routeIs('admin.tempat.*')) aria-current="page" @endif>
                 <i class="fa-solid fa-building" aria-hidden="true"></i><span class="hidden md:inline">Tempat Magang</span>
             </a>
+            <a href="{{ route('admin.matriks.index') }}" class="menu" aria-label="Matriks tempat"
+               @if (request()->routeIs('admin.matriks.*')) aria-current="page" @endif>
+                <i class="fa-solid fa-table-cells" aria-hidden="true"></i><span class="hidden md:inline">Matriks</span>
+            </a>
             <form method="POST" action="{{ route('admin.keluar') }}">
                 @csrf
                 <button class="menu" aria-label="Keluar">

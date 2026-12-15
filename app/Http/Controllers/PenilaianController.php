@@ -3,15 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alternatif;
-use App\Models\BobotWawancara;
 use App\Models\Kriteria;
+use App\Models\PerbandinganTempat;
 use App\Models\Sesi;
 use App\Services\AhpCalculator;
 use App\Services\Explanation;
+use App\Services\MatriksTempat;
 use App\Services\Ranking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PenilaianController extends Controller
 {
@@ -19,6 +21,7 @@ class PenilaianController extends Controller
 
     public function __construct(
         private AhpCalculator $ahp,
+        private MatriksTempat $matriks,
         private Ranking $ranking,
         private Explanation $explanation,
     ) {}
@@ -30,16 +33,11 @@ class PenilaianController extends Controller
 
     public function simpanSesi(Request $request)
     {
-        $data = $request->validate([
-            'nama' => 'required|string|max:100',
-            'sumber_bobot' => 'required|in:sendiri,wawancara',
-        ]);
+        $data = $request->validate(['nama' => 'required|string|max:100']);
 
         $sesi = Sesi::create($data + ['token' => Str::random(40)]);
 
-        $tujuan = $sesi->sumber_bobot === 'sendiri' ? 'perbandingan' : 'skor';
-
-        return redirect()->route($tujuan, $sesi);
+        return redirect()->route('perbandingan', $sesi);
     }
 
     public function perbandingan(Sesi $sesi)
@@ -47,9 +45,8 @@ class PenilaianController extends Controller
         if ($sesi->selesai_at) {
             return redirect()->route('hasil', $sesi);
         }
-        abort_unless($sesi->sumber_bobot === 'sendiri', 404);
 
-        // Nilai slider: negatif = condong ke kiri (A), 0 = sama, positif = condong ke kanan (B)
+        // Nilai pilihan: negatif = condong ke kiri (A), 0 = sama, positif = condong ke kanan (B)
         $jawaban = [];
         foreach ($sesi->perbandingan as $p) {
             $arah = $p->dipilih_id === $p->kriteria_a_id ? -1 : 1;
@@ -65,7 +62,7 @@ class PenilaianController extends Controller
 
     public function simpanPerbandingan(Request $request, Sesi $sesi)
     {
-        abort_unless($sesi->sumber_bobot === 'sendiri' && ! $sesi->selesai_at, 403);
+        abort_if($sesi->selesai_at, 403);
 
         $pasangan = $this->pasanganKriteria();
 
@@ -94,10 +91,11 @@ class PenilaianController extends Controller
             return back()->withInput()->with('tinjau', $ahp['pertentangan']);
         }
 
-        return redirect()->route('skor', $sesi);
+        return redirect()->route('sesuaikan', $sesi);
     }
 
-    public function skor(Sesi $sesi)
+    /** Mahasiswa boleh mengubah perbandingan tempat untuk Bidang dan Jarak. */
+    public function sesuaikan(Sesi $sesi)
     {
         if ($sesi->selesai_at) {
             return redirect()->route('hasil', $sesi);
@@ -106,55 +104,99 @@ class PenilaianController extends Controller
             return redirect()->route('perbandingan', $sesi);
         }
 
-        return view('mahasiswa.skor', [
+        [$tempat, $baris] = $this->dataTempat();
+
+        $awal = [];
+        foreach ($baris as $p) {
+            $awal[$p->kriteria_id]["{$p->alternatif_a_id}_{$p->alternatif_b_id}"] = $this->matriks->keNilai($p);
+        }
+
+        return view('mahasiswa.sesuaikan', [
             'sesi' => $sesi,
             'kriteria' => Kriteria::where('boleh_diubah', true)->orderBy('kode')->get(),
-            'alternatif' => $this->alternatifLengkap(),
+            'tempat' => $tempat,
+            'pasangan' => $this->matriks->pasangan($tempat->keys()->all()),
+            'awal' => $awal,
         ]);
     }
 
-    public function simpanSkor(Request $request, Sesi $sesi)
+    public function simpanSesuaikan(Request $request, Sesi $sesi)
     {
         abort_unless($this->bobotSiap($sesi) && ! $sesi->selesai_at, 403);
 
-        $alternatif = $this->alternatifLengkap();
-        $bolehDiubah = Kriteria::where('boleh_diubah', true)->pluck('id');
+        [$tempat, $baris] = $this->dataTempat();
+        $ids = $tempat->keys()->all();
+        $pasangan = $this->matriks->pasangan($ids);
+        $kriteria = Kriteria::orderBy('kode')->get();
 
         $aturan = [];
-        foreach ($alternatif as $a) {
-            foreach ($bolehDiubah as $k) {
-                $aturan["skor.{$a->id}.{$k}"] = 'required|integer|between:1,5';
+        foreach ($kriteria->where('boleh_diubah', true) as $k) {
+            foreach ($pasangan as [$a, $b]) {
+                $aturan["tempat.{$k->id}.{$a}_{$b}"] = 'required|integer|between:-8,8';
             }
         }
-        $ubahan = $request->validate($aturan)['skor'] ?? [];
+        $isian = $request->validate($aturan)['tempat'] ?? [];
 
-        DB::transaction(function () use ($sesi, $alternatif, $ubahan) {
-            $skor = [];
-            foreach ($alternatif as $a) {
-                $skor[$a->id] = $a->skor->pluck('skor', 'kriteria_id')->all();
+        $lokal = [];
+        $ubahan = [];
+        $salah = [];
+        foreach ($kriteria as $k) {
+            $admin = $baris->where('kriteria_id', $k->id);
+            $pakai = $admin;
 
-                foreach ($ubahan[$a->id] ?? [] as $k => $nilai) {
-                    if ((int) $nilai !== (int) $skor[$a->id][$k]) {
-                        $sesi->skorUbahan()->updateOrCreate(
-                            ['alternatif_id' => $a->id, 'kriteria_id' => $k],
-                            ['skor' => $nilai],
-                        );
-                        $skor[$a->id][$k] = (int) $nilai;
+            if (isset($isian[$k->id])) {
+                $pakai = [];
+                $berbeda = false;
+                foreach ($pasangan as [$a, $b]) {
+                    $nilai = (int) $isian[$k->id]["{$a}_{$b}"];
+                    $pakai[] = $this->matriks->dariNilai($nilai, $a, $b);
+                    $asal = $admin->first(fn ($p) => $p->alternatif_a_id === $a && $p->alternatif_b_id === $b);
+                    $berbeda = $berbeda || $nilai !== $this->matriks->keNilai($asal);
+                }
+                if ($berbeda) {
+                    foreach ($pakai as $p) {
+                        $ubahan[] = ['kriteria_id' => $k->id] + $p;
                     }
                 }
             }
 
+            $hasil = $this->matriks->hitung($ids, $pakai);
+            $lokal[$k->id] = $hasil['bobot'];
+
+            // Matriks admin sudah diperiksa saat disimpan; yang diperiksa di sini isian mahasiswa
+            if (isset($isian[$k->id]) && $hasil['cr'] > self::BATAS_CR) {
+                $salah["tempat.{$k->id}"] = $this->pesanBentrok($k->nama, $hasil['pertentangan'], $tempat);
+            }
+        }
+
+        if ($salah) {
+            throw ValidationException::withMessages($salah);
+        }
+
+        DB::transaction(function () use ($sesi, $ids, $lokal, $ubahan, $kriteria) {
+            $sesi->matriksTempat()->delete();
+            foreach ($ubahan as $u) {
+                $sesi->matriksTempat()->create($u);
+            }
+
             $ahp = $this->hitungBobot($sesi);
 
-            foreach ($this->ranking->hitung($skor, $ahp['bobot']) as $urutan => $h) {
+            $nilai = [];
+            foreach ($ids as $a) {
+                foreach ($kriteria as $k) {
+                    $nilai[$a][$k->id] = $lokal[$k->id][$a];
+                }
+            }
+
+            foreach ($this->ranking->hitung($nilai, $ahp['bobot']) as $urutan => $h) {
                 $sesi->hasil()->create([
                     'alternatif_id' => $h['alternatif_id'],
                     'skor' => $h['skor'],
                     'peringkat' => $urutan + 1,
                     'rincian' => [
                         'bobot' => $ahp['bobot'],
-                        'normal' => $h['normal'],
-                        'skor' => $skor[$h['alternatif_id']],
+                        'normal' => $h['normal'], // bobot lokal tempat ini
+                        'disesuaikan' => array_values(array_unique(array_column($ubahan, 'kriteria_id'))),
                     ],
                 ]);
             }
@@ -180,6 +222,33 @@ class PenilaianController extends Controller
         ]);
     }
 
+    /** @return array{0: \Illuminate\Support\Collection, 1: \Illuminate\Support\Collection} */
+    private function dataTempat(): array
+    {
+        $aktif = Alternatif::where('aktif', true)->orderBy('id')->get()->keyBy('id');
+        $baris = PerbandinganTempat::all();
+
+        $lengkap = $this->matriks->yangLengkap($aktif->keys()->all(), Kriteria::pluck('id')->all(), $baris);
+        abort_if(count($lengkap) < 3, 503, 'Data tempat magang belum lengkap. Hubungi admin.');
+
+        $baris = $baris->filter(
+            fn ($p) => in_array($p->alternatif_a_id, $lengkap) && in_array($p->alternatif_b_id, $lengkap)
+        );
+
+        // filter, bukan only(): only() pada koleksi Eloquent membuang kunci id
+        return [$aktif->filter(fn ($t) => in_array($t->id, $lengkap)), $baris];
+    }
+
+    private function pesanBentrok(string $kriteria, array $pertentangan, $tempat): string
+    {
+        $daftar = array_map(
+            fn ($t) => "{$tempat[$t['a']]->nama} dan {$tempat[$t['b']]->nama}",
+            $pertentangan,
+        );
+
+        return "Jawaban untuk {$kriteria} saling bertentangan. Periksa lagi: ".implode('; ', $daftar).'.';
+    }
+
     /** Semua pasangan kriteria, urut sesuai kode (15 pasang untuk 6 kriteria). */
     private function pasanganKriteria(): array
     {
@@ -197,26 +266,14 @@ class PenilaianController extends Controller
 
     private function hitungBobot(Sesi $sesi): array
     {
-        $perbandingan = $sesi->sumber_bobot === 'sendiri'
-            ? $sesi->perbandingan()->get()
-            : BobotWawancara::all();
-
-        return $this->ahp->hitung(Kriteria::orderBy('kode')->pluck('id')->all(), $perbandingan);
+        return $this->ahp->hitung(
+            Kriteria::orderBy('kode')->pluck('id')->all(),
+            $sesi->perbandingan()->get(),
+        );
     }
 
     private function bobotSiap(Sesi $sesi): bool
     {
-        return $sesi->sumber_bobot === 'wawancara'
-            || ($sesi->cr !== null && $sesi->cr <= self::BATAS_CR);
-    }
-
-    /** Hanya tempat aktif yang skornya sudah terisi untuk semua kriteria. */
-    private function alternatifLengkap()
-    {
-        return Alternatif::where('aktif', true)
-            ->with('skor')
-            ->has('skor', '=', Kriteria::count())
-            ->orderBy('nama')
-            ->get();
+        return $sesi->cr !== null && $sesi->cr <= self::BATAS_CR;
     }
 }

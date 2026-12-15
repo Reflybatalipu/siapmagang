@@ -17,9 +17,6 @@
                     <p class="text-base font-bold">{{ $a->nama }}</p>
                     <p class="text-sm text-tinta/60">
                         {{ $a->aktif ? 'Aktif' : 'Nonaktif' }}
-                        @if ($a->skor_count < $jumlahKriteria)
-                            , skor belum lengkap
-                        @endif
                     </p>
                 </div>
                 <i class="fa-solid fa-pen text-maron" aria-hidden="true"></i>

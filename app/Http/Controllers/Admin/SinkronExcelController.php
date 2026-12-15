@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\BobotWawancara;
 use App\Models\Kriteria;
 use App\Models\Sesi;
 use Illuminate\Http\Request;
@@ -29,25 +28,21 @@ class SinkronExcelController extends Controller
                 $pasangan[] = [$a, $b];
             }
         }
-        $wawancara = BobotWawancara::all();
-
         $baris = [[
-            'no_sesi', 'waktu_wita', 'nama', 'sumber_bobot', 'cr_x1juta',
+            'no_sesi', 'waktu_wita', 'nama', 'cr_x1juta',
             ...array_map(fn ($k) => sprintf('P%02d', $k + 1), array_keys($pasangan)),
             ...array_map(fn ($k) => sprintf('bobot_C%d_x1juta', $k + 1), array_keys($ids)),
         ]];
 
         foreach ($this->daftarSesi(['perbandingan', 'hasil']) as $s) {
-            $jawaban = $s->sumber_bobot === 'sendiri' ? $s->perbandingan : $wawancara;
             $bobot = $s->hasil->first()?->rincian['bobot'] ?? [];
 
             $baris[] = [
                 $s->id,
                 $s->selesai_at->timezone('Asia/Makassar')->format('d/m/Y H:i'),
                 preg_match('/^[=+\-@\t\r]/', $s->nama) ? "'".$s->nama : $s->nama,
-                $s->sumber_bobot,
                 (int) round($s->cr * self::SKALA),
-                ...array_map(fn ($p) => $this->kode($jawaban, ...$p), $pasangan),
+                ...array_map(fn ($p) => $this->kode($s->perbandingan, ...$p), $pasangan),
                 ...array_map(fn ($id) => (int) round(($bobot[$id] ?? 0) * self::SKALA), $ids),
             ];
         }
@@ -55,7 +50,7 @@ class SinkronExcelController extends Controller
         return $this->csv($baris);
     }
 
-    /** Satu baris per tempat di tiap pengisian: skor yang dipakai dan hasil sistem. */
+    /** Satu baris per tempat di tiap pengisian: bobot lokal yang dipakai dan hasil sistem. */
     public function skor(Request $request)
     {
         $this->cekToken($request);
@@ -63,7 +58,7 @@ class SinkronExcelController extends Controller
         $ids = Kriteria::orderBy('kode')->pluck('id')->all();
         $baris = [[
             'no_sesi', 'tempat', 'peringkat', 'skor_akhir_x1juta',
-            ...array_map(fn ($k) => 'C'.($k + 1), array_keys($ids)),
+            ...array_map(fn ($k) => sprintf('lokal_C%d_x1juta', $k + 1), array_keys($ids)),
         ]];
 
         foreach ($this->daftarSesi(['hasil.alternatif']) as $s) {
@@ -73,7 +68,7 @@ class SinkronExcelController extends Controller
                     $h->alternatif->nama,
                     $h->peringkat,
                     (int) round($h->skor * self::SKALA),
-                    ...array_map(fn ($id) => $h->rincian['skor'][$id] ?? 0, $ids),
+                    ...array_map(fn ($id) => (int) round(($h->rincian['normal'][$id] ?? 0) * self::SKALA), $ids),
                 ];
             }
         }

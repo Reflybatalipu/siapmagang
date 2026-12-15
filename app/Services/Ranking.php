@@ -5,9 +5,10 @@ namespace App\Services;
 class Ranking
 {
     /**
-     * Skor sudah searah (5 = terbaik, termasuk kriteria cost), jadi tidak dibalik lagi.
+     * Nilai berupa bobot lokal tiap tempat (jumlah per kriteria = 1), sehingga
+     * pembagian dengan total kolom tidak mengubah nilainya.
      *
-     * @param  array<int, array<int, int>>  $skor  [alternatif_id => [kriteria_id => skor]]
+     * @param  array<int, array<int, float>>  $skor  [alternatif_id => [kriteria_id => skor]]
      * @param  array<int, float>  $bobot  [kriteria_id => bobot]
      * @return array  urut dari peringkat 1
      */

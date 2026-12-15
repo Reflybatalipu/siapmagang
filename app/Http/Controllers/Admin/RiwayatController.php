@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Alternatif;
 use App\Models\Hasil;
 use App\Models\Kriteria;
 use App\Models\Sesi;
@@ -39,11 +40,12 @@ class RiwayatController extends Controller
     {
         abort_unless($sesi->selesai_at, 404);
 
-        $sesi->load('hasil.alternatif', 'perbandingan', 'skorUbahan.alternatif');
+        $sesi->load('hasil.alternatif', 'perbandingan', 'matriksTempat');
 
         return view('admin.detail', [
             'sesi' => $sesi,
             'kriteria' => Kriteria::pluck('nama', 'id'),
+            'tempat' => Alternatif::pluck('nama', 'id'),
             'zona' => self::ZONA,
         ]);
     }
@@ -59,7 +61,7 @@ class RiwayatController extends Controller
             fwrite($file, "\xEF\xBB\xBF"); // BOM supaya Excel membaca UTF-8
 
             $this->tulis($file, [
-                'No Sesi', 'Waktu (WITA)', 'Nama', 'Sumber Bobot', 'CR', 'Tempat', 'Peringkat', 'Skor',
+                'No Sesi', 'Waktu (WITA)', 'Nama', 'CR', 'Tempat', 'Peringkat', 'Skor',
                 ...$kriteria->map(fn ($nama) => "Bobot $nama")->values()->all(),
             ]);
 
@@ -70,7 +72,6 @@ class RiwayatController extends Controller
                             $sesi->id,
                             $sesi->selesai_at->timezone(self::ZONA)->format('d/m/Y H:i'),
                             $this->aman($sesi->nama),
-                            $sesi->sumber_bobot,
                             $this->angka($sesi->cr),
                             $this->aman($h->alternatif->nama),
                             $h->peringkat,
@@ -108,14 +109,5 @@ class RiwayatController extends Controller
     private function aman(string $teks): string
     {
         return preg_match('/^[=+\-@\t\r]/', $teks) ? "'".$teks : $teks;
-    }
-
-    public function live(Request $request)
-    {
-        $token = (string) config('services.ekspor.token');
-
-        abort_unless($token !== '' && hash_equals($token, (string) $request->query('token')), 404);
-
-        return $this->ekspor($request);
     }
 }

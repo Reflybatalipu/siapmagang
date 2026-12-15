@@ -7,9 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 class Alternatif extends Model
 {
     protected $table = 'alternatif';
-    protected $fillable = ['nama', 'alamat', 'aktif'];
-    protected $casts = ['aktif' => 'boolean'];
 
-    public function skor() { return $this->hasMany(SkorAlternatif::class); }
-    public function hasil() { return $this->hasMany(Hasil::class); }
+    protected $fillable = ['nama', 'alamat', 'aktif'];
+
+    protected function casts(): array
+    {
+        return ['aktif' => 'boolean'];
+    }
+
+    public function hasil()
+    {
+        return $this->hasMany(Hasil::class);
+    }
 }

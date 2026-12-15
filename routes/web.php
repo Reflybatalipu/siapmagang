@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\Admin\AlternatifController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\MatriksController;
 use App\Http\Controllers\Admin\RiwayatController;
 use App\Http\Controllers\Admin\SinkronExcelController;
 use App\Http\Controllers\PenilaianController;
 use Illuminate\Support\Facades\Route;
-
 
 Route::view('/', 'mahasiswa.beranda')->name('beranda');
 
@@ -17,10 +17,16 @@ Route::controller(PenilaianController::class)->group(function () {
     Route::get('/sesi/{sesi}/perbandingan', 'perbandingan')->name('perbandingan');
     Route::post('/sesi/{sesi}/perbandingan', 'simpanPerbandingan')->name('perbandingan.simpan');
 
-    Route::get('/sesi/{sesi}/skor', 'skor')->name('skor');
-    Route::post('/sesi/{sesi}/skor', 'simpanSkor')->name('skor.simpan');
+    Route::get('/sesi/{sesi}/sesuaikan', 'sesuaikan')->name('sesuaikan');
+    Route::post('/sesi/{sesi}/sesuaikan', 'simpanSesuaikan')->name('sesuaikan.simpan');
 
     Route::get('/hasil/{sesi}', 'hasil')->name('hasil');
+});
+
+// Untuk Power Query di Excel, dikunci dengan token
+Route::controller(SinkronExcelController::class)->middleware('throttle:60,1')->group(function () {
+    Route::get('/data/sesi.csv', 'sesi');
+    Route::get('/data/skor.csv', 'skor');
 });
 
 Route::prefix('admin')->group(function () {
@@ -41,13 +47,9 @@ Route::prefix('admin')->group(function () {
         Route::resource('tempat', AlternatifController::class)
             ->parameters(['tempat' => 'alternatif'])
             ->only(['index', 'create', 'store', 'edit', 'update']);
+
+        Route::resource('matriks', MatriksController::class)
+            ->parameters(['matriks' => 'kriteria'])
+            ->only(['index', 'edit', 'update']);
     });
-
-    Route::get('/data/riwayat.csv', [RiwayatController::class, 'live'])
-    ->middleware('throttle:30,1');
-});
-
-Route::controller(SinkronExcelController::class)->middleware('throttle:60,1')->group(function () {
-    Route::get('/data/sesi.csv', 'sesi');
-    Route::get('/data/skor.csv', 'skor');
 });

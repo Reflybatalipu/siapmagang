@@ -53,8 +53,9 @@ if (form) {
         for (const l of langkah) {
             const [a, b] = l.dataset.langkah.split('_').map((k) => id.indexOf(k));
             const s = Number(l.querySelector('input:checked').value);
-            m[a][b] = s <= 0 ? Math.abs(s) + 1 : 1 / (s + 1);
-            m[b][a] = 1 / m[a][b];
+            const t = Math.abs(s) + 1;
+            const kebalikan = Math.round(100 / t) / 100; // sama dengan AhpCalculator
+            [m[a][b], m[b][a]] = s <= 0 ? [t, kebalikan] : [kebalikan, t];
         }
 
         const kolom = id.map((_, j) => m.reduce((t, baris) => t + baris[j], 0));
