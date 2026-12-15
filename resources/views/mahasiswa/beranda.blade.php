@@ -50,9 +50,9 @@
                 <button type="button" data-buka="cara-pakai" class="tombol tombol-garis">Cara pakai</button>
             </div>
 
-            @if ($ada('maskot'))
+            <!-- @if ($ada('maskot'))
                 <img src="{{ asset($gambar['maskot']) }}" alt="" class="muncul mt-8 h-32 w-auto md:h-44" style="--jeda: 320ms">
-            @endif
+            @endif -->
         </div>
 
         <div class="muncul flex justify-center" style="--jeda: 200ms">
