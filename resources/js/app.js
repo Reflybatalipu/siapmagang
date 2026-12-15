@@ -129,3 +129,42 @@ if (form) {
 
     tampilkan();
 }
+
+// Matriks tempat (admin): isi cermin, bobot, dan CR langsung. Penentu akhirnya tetap server.
+const matriks = document.querySelector('[data-matriks]');
+
+if (matriks) {
+    const n = Number(matriks.dataset.matriks);
+    const pilihan = [...matriks.querySelectorAll('select')];
+    const tulis = (angka) => angka.toFixed(4).replace('.', ',');
+
+    const hitung = () => {
+        const m = Array.from({ length: n }, () => Array(n).fill(1));
+
+        for (const s of pilihan) {
+            const { i, j } = s.dataset;
+            const cermin = matriks.querySelector(`[data-cermin="${i}-${j}"]`);
+            if (s.value === '') { cermin.textContent = '-'; continue; }
+
+            const v = Number(s.value);
+            const t = Math.abs(v) + 1;
+            const kebalikan = Math.round(100 / t) / 100; // sama dengan AhpCalculator
+            [m[i][j], m[j][i]] = v <= 0 ? [t, kebalikan] : [kebalikan, t];
+            cermin.textContent = v < 0 ? `1/${t}` : String(t);
+        }
+
+        if (pilihan.some((s) => s.value === '')) return;
+
+        const kolom = m.map((_, j) => m.reduce((jml, baris) => jml + baris[j], 0));
+        const bobot = m.map((baris) => baris.reduce((jml, v, j) => jml + v / kolom[j], 0) / n);
+        const lambda = m.reduce((jml, baris, i) => jml + baris.reduce((u, v, j) => u + v * bobot[j], 0) / bobot[i], 0) / n;
+        const indeksAcak = { 3: 0.58, 4: 0.9, 5: 1.12, 6: 1.24, 7: 1.32, 8: 1.41, 9: 1.45, 10: 1.49 };
+        const cr = (lambda - n) / (n - 1) / indeksAcak[n];
+
+        bobot.forEach((w, i) => { document.querySelector(`[data-bobot="${i}"]`).textContent = tulis(w); });
+        document.querySelector('[data-cr]').textContent = `${tulis(cr)} (${cr <= 0.1 ? 'konsisten' : 'belum konsisten'})`;
+    };
+
+    matriks.addEventListener('change', hitung);
+    hitung();
+}
