@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@source '../views';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-maron: #800000;
+    --color-maron-tua: #5c0000;
+    --color-maron-muda: #f7eded;
+    --color-maron-garis: #ead6d6;
+    --color-tinta: #261a1a;
+}
+
+@view-transition { navigation: auto; }
+
+@layer base {
+    html { scroll-behavior: smooth; scrollbar-color: var(--color-maron) var(--color-maron-muda); scrollbar-width: thin; }
+    body { background: #fff; color: var(--color-tinta); cursor: default; }
+    a, button, summary, label[for], [role='button'] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    input, textarea { cursor: text; }
+    button:disabled { cursor: not-allowed; }
+    ::selection { background: var(--color-maron); color: #fff; }
+    :focus-visible { outline: 3px solid var(--color-maron); outline-offset: 3px; }
+}
+
+@layer components {
+    .tombol { @apply inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition duration-200 ease-out active:scale-[0.97]; }
+    .tombol-utama { @apply bg-maron text-white hover:-translate-y-0.5 hover:bg-maron-tua hover:shadow-lg hover:shadow-maron/25; }
+    .tombol-garis { @apply border border-maron bg-white text-maron hover:-translate-y-0.5 hover:bg-maron-muda; }
+    .kapsul { @apply rounded-full border border-maron-garis bg-white shadow-[0_8px_30px_rgba(92,0,0,0.12)]; }
+    .menu { @apply flex h-11 min-w-14 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-tinta/70 transition duration-200 hover:text-maron; }
+    .menu[aria-current='page'] { @apply bg-maron-muda text-maron; }
+
+    .halaman { @apply mx-auto max-w-lg px-5 pb-32 pt-8 md:pb-16 md:pt-32; }
+    .kartu { @apply rounded-3xl border border-maron-garis bg-white p-5; }
+    .isian { @apply mt-1.5 h-12 w-full rounded-2xl border border-maron-garis bg-white px-4 text-base transition duration-200 focus:border-maron focus:outline-none focus:ring-4 focus:ring-maron-muda; }
+    .pilihan { @apply flex min-h-11 items-center justify-center rounded-2xl border border-maron-garis px-3 text-center text-sm font-semibold transition duration-200 select-none hover:border-maron; }
+    input:checked + .pilihan { @apply border-maron bg-maron text-white; }
+    input:focus-visible + .pilihan { outline: 3px solid var(--color-maron); outline-offset: 2px; }
+    .pesan-salah { @apply flex gap-3 rounded-2xl border border-maron bg-maron-muda p-4 text-sm font-semibold text-maron-tua; }
+
+    .muncul { animation: muncul .55s cubic-bezier(.22, 1, .36, 1) both; animation-delay: var(--jeda, 0ms); }
+    .melayang { animation: melayang 6s ease-in-out infinite; }
+
+    /* Skeleton hanya aktif kalau JavaScript berjalan */
+    .skeleton { display: none; }
+    .memuat .skeleton { display: block; }
+    .tulang { @apply animate-pulse rounded-2xl bg-maron-muda; }
+}
+
+@keyframes muncul { from { opacity: 0; transform: translateY(14px); } }
+@keyframes melayang { 50% { transform: translateY(-10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
