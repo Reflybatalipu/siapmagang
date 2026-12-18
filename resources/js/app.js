@@ -168,3 +168,6 @@ if (matriks) {
     matriks.addEventListener('change', hitung);
     hitung();
 }
+
+// Kode QR dan riwayat hasil: dimuat hanya di halaman yang memakainya
+if (document.querySelector('[data-simpan], [data-riwayat]')) import('./simpan.js');

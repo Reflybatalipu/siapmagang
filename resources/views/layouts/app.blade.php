@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#800000">
     <title>@yield('judul', 'Pilih Magang')</title>
+    @stack('kepala')
     <script>
         document.documentElement.classList.add('memuat');
         // Cadangan: skeleton tidak boleh menutup halaman terus-menerus

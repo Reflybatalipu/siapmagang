@@ -9,6 +9,7 @@ use App\Http\Controllers\PenilaianController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'mahasiswa.beranda')->name('beranda');
+Route::view('/riwayat-saya', 'mahasiswa.riwayat')->name('riwayat.saya');
 
 Route::controller(PenilaianController::class)->group(function () {
     Route::get('/mulai', 'mulai')->name('mulai');

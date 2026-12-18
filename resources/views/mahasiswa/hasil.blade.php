@@ -7,6 +7,11 @@
     $bobot = collect($hasil->first()?->rincian['bobot'] ?? [])->sortDesc();
 @endphp
 
+@push('kepala')
+    {{-- Tautan hasil bersifat pribadi, jangan diindeks mesin pencari --}}
+    <meta name="robots" content="noindex, nofollow">
+@endpush
+
 @section('isi')
 <div class="halaman">
     <h1 class="muncul text-2xl font-extrabold">Hasil untuk {{ $sesi->nama }}</h1>
@@ -48,6 +53,39 @@
             </div>
         @endforeach
     </div>
+
+    <section class="kartu mt-8" data-simpan data-token="{{ $sesi->token }}" data-nama="{{ $sesi->nama }}"
+             data-waktu="{{ $sesi->selesai_at->toIso8601String() }}" data-teratas="{{ $hasil->first()?->alternatif->nama }}">
+        <h2 class="text-lg font-extrabold">Simpan hasil ini</h2>
+        <p class="mt-1 text-sm leading-relaxed text-tinta/70">Scan kode QR atau buka tautannya kapan saja untuk melihat halaman ini lagi.</p>
+
+        <div class="mt-4 flex justify-center">
+            <canvas data-qr class="size-48 rounded-2xl border border-maron-garis" role="img" aria-label="Kode QR untuk membuka hasil ini"></canvas>
+        </div>
+
+        <label class="mt-4 block text-sm font-semibold" for="tautan-hasil">Tautan hasil</label>
+        <input id="tautan-hasil" data-tautan class="isian text-sm" type="text" readonly value="{{ url()->current() }}">
+
+        <div class="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" data-unduh class="tombol tombol-utama px-3">
+                <i class="fa-solid fa-download" aria-hidden="true"></i> Unduh QR
+            </button>
+            <button type="button" data-salin class="tombol tombol-garis px-3">
+                <i class="fa-regular fa-copy" aria-hidden="true"></i> <span>Salin tautan</span>
+            </button>
+        </div>
+        <button type="button" data-bagikan hidden class="tombol tombol-garis mt-2 w-full">
+            <i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Bagikan
+        </button>
+
+        <p class="mt-4 flex gap-2 text-xs leading-relaxed text-tinta/70">
+            <i class="fa-solid fa-lock mt-0.5" aria-hidden="true"></i>
+            <span>Siapa pun yang memegang tautan atau QR ini bisa melihat hasilmu. Bagikan hanya kepada orang yang kamu percaya.</span>
+        </p>
+        <p class="mt-2 text-xs text-tinta/70">
+            Hasil ini juga tersimpan di <a href="{{ route('riwayat.saya') }}" class="font-semibold text-maron underline">Riwayat</a> pada perangkat ini.
+        </p>
+    </section>
 
     <a href="{{ route('mulai') }}" class="tombol tombol-garis mt-6 w-full">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi

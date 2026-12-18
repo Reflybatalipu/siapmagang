@@ -2,6 +2,7 @@
     $menu = [
         ['rute' => 'beranda', 'ikon' => 'fa-house', 'teks' => 'Beranda'],
         ['rute' => 'mulai', 'ikon' => 'fa-clipboard-check', 'teks' => 'Mulai Penilaian'],
+        ['rute' => 'riwayat.saya', 'ikon' => 'fa-clock-rotate-left', 'teks' => 'Riwayat'],
     ];
 @endphp
 
