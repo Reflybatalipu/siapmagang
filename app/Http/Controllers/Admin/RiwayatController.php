@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Alternatif;
+use App\Services\TampilanMatriks;
 use App\Models\Hasil;
 use App\Models\Kriteria;
 use App\Models\Sesi;
@@ -42,10 +43,35 @@ class RiwayatController extends Controller
 
         $sesi->load('hasil.alternatif', 'perbandingan', 'matriksTempat');
 
+        // Matriks kriteria sesuai jawaban mahasiswa (urut kode kriteria)
+        $urutKriteria = Kriteria::orderBy('kode')->get();
+        $idKriteria = $urutKriteria->pluck('id')->all();
+        $gridKriteria = TampilanMatriks::susun(
+            $idKriteria,
+            $sesi->perbandingan->map(fn ($p) => [$p->kriteria_a_id, $p->kriteria_b_id, $p->dipilih_id, $p->intensitas])->all(),
+        );
+
+        // Matriks tempat yang diubah mahasiswa, satu per kriteria
+        $matriksTempat = [];
+        foreach ($sesi->matriksTempat->groupBy('kriteria_id') as $idK => $baris) {
+            $ids = $baris->pluck('alternatif_a_id')->merge($baris->pluck('alternatif_b_id'))->unique()->sort()->values()->all();
+            $matriksTempat[] = [
+                'kriteria' => $urutKriteria->firstWhere('id', $idK)?->nama,
+                'daftar' => array_map(fn ($id) => Alternatif::find($id)?->nama, $ids),
+                'grid' => TampilanMatriks::susun(
+                    $ids,
+                    $baris->map(fn ($p) => [$p->alternatif_a_id, $p->alternatif_b_id, $p->dipilih_id, $p->intensitas])->all(),
+                ),
+            ];
+        }
+
         return view('admin.detail', [
             'sesi' => $sesi,
             'kriteria' => Kriteria::pluck('nama', 'id'),
-            'tempat' => Alternatif::pluck('nama', 'id'),
+            'daftarKriteria' => $urutKriteria->pluck('nama')->all(),
+            'gridKriteria' => $gridKriteria,
+            'matriksTempat' => $matriksTempat,
+            'bobot' => collect($sesi->hasil->first()?->rincian['bobot'] ?? [])->sortDesc(),
             'zona' => self::ZONA,
         ]);
     }
@@ -102,7 +128,8 @@ class RiwayatController extends Controller
 
     private function angka(?float $nilai): string
     {
-        return number_format($nilai ?? 0, 4, ',', '');
+        // Ekspor berisi data, bukan tampilan: presisi 6 desimal agar bisa dicocokkan dengan hitungan manual
+        return number_format($nilai ?? 0, 6, ',', '');
     }
 
     /** Mencegah isian pengguna dijalankan sebagai rumus oleh Excel. */

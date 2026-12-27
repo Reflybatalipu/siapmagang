@@ -30,8 +30,41 @@ class SpkSeeder extends Seeder
         }
 
         $tempat = [];
-        foreach (['Diskominfo', 'BPMP', 'BPS', 'PT Telkom'] as $nama) {
-            $tempat[] = Alternatif::firstOrCreate(['nama' => $nama], ['aktif' => true])->id;
+        // Data kelayakan (Tabel 4 laporan). Tanggal verifikasi sengaja kosong:
+        // isi lewat menu admin setelah data dicocokkan dengan sumbernya.
+        $kelayakan = [
+            'Diskominfo' => [
+                'persyaratan' => 'Mahasiswa aktif Program Studi Sistem Informasi (jalur kerja sama/pengantar resmi kampus).',
+                'kuota' => 'Terbatas sesuai kebutuhan teknis tim pengembang aplikasi/website OPD (tidak dipublikasikan terbuka).',
+                'periode' => 'Periode 2026',
+                'status_penerimaan' => 'dibuka',
+            ],
+            'BPMP' => [
+                'persyaratan' => "WNI dengan NIK valid\nLulusan D3/S1 dari perguruan tinggi terdaftar di Kemdiktisaintek/Kemendikbudristek\nPaling lama 1 tahun sejak tanggal ijazah\nBelum pernah mengikuti Program Pemagangan Nasional\nSehat jasmani dan rohani",
+                'kuota' => '7 lowongan pada portal MagangHub dengan unit yang berbeda',
+                'periode' => 'Periode 2026',
+                'status_penerimaan' => 'dibuka',
+            ],
+            'BPS' => [
+                'persyaratan' => "WNI (dibuktikan dengan NIK)\nFresh graduate (maksimal 1 tahun sejak tanggal ijazah)\nBerasal dari perguruan tinggi yang terdaftar di Kemendiktisaintek",
+                'kuota' => '8 kuota: Kehumasan dan Publisitas (2), Pengelola Keuangan (2), Statistisi (3), Pranata Komputer (1)',
+                'periode' => 'Pendaftaran 15-28 Juli 2026; pelaksanaan mulai 10 Agustus 2026 (6 bulan)',
+                'status_penerimaan' => 'belum_pasti',
+            ],
+            'PT Telkom' => [
+                'persyaratan' => "Mahasiswa aktif D3/S1 minimal semester 5 atau fresh graduate\nProgram studi relevan (Informatika/Sistem Informasi/TI)\nCV berbasis ATS, transkrip nilai, dan KTP\nSurat rekomendasi prodi dan portofolio proyek/kode",
+                'kuota' => 'Bervariasi per role teknis sesuai kebutuhan unit kerja (portal Magenta BUMN)',
+                'periode' => 'Okt 2025 - Mar 2026; Batch 1 Mar - Jul 2026 (5-6 bulan)',
+                'status_penerimaan' => 'belum_pasti',
+            ],
+        ];
+        foreach ($kelayakan as $nama => $data) {
+            $t = Alternatif::firstOrCreate(['nama' => $nama], ['aktif' => true]);
+            // Jangan menimpa data yang sudah diisi admin
+            if ($t->persyaratan === null) {
+                $t->fill($data)->save();
+            }
+            $tempat[] = $t->id;
         }
 
         // Matriks antartempat (Tabel pada laporan). Urutan pasangan:

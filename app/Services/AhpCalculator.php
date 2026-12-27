@@ -65,11 +65,11 @@ class AhpCalculator
             $a = $p['kriteria_a_id'];
             $b = $p['kriteria_b_id'];
             $t = (int) $p['intensitas'];
-            // Nilai kebalikan dibulatkan 2 desimal supaya sama dengan hitungan manual (1/3 = 0,33)
+            // Kebalikan dihitung eksak (1/3 tetap 0,333...). Pembulatan hanya pada tampilan hasil akhir.
             [$matriks[$a][$b], $matriks[$b][$a]] = match ($p['dipilih_id']) {
                 null => [1.0, 1.0],
-                $a => [(float) $t, round(1 / $t, 2)],
-                $b => [round(1 / $t, 2), (float) $t],
+                $a => [(float) $t, 1 / $t],
+                $b => [1 / $t, (float) $t],
                 default => throw new InvalidArgumentException('Pilihan tidak sesuai pasangan.'),
             };
         }

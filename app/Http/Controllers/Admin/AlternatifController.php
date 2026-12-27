@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Alternatif;
+use App\Services\Kelayakan;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ class AlternatifController extends Controller
 
     public function create()
     {
-        return $this->form(new Alternatif(['aktif' => true]));
+        return $this->form(new Alternatif(['aktif' => true, 'status_penerimaan' => Kelayakan::BELUM_PASTI]));
     }
 
     public function store(Request $request)
@@ -44,6 +45,12 @@ class AlternatifController extends Controller
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:150', Rule::unique('alternatif')->ignore($alternatif->id)],
             'alamat' => 'nullable|string|max:255',
+            'persyaratan' => 'nullable|string|max:3000',
+            'kuota' => 'nullable|string|max:255',
+            'periode' => 'nullable|string|max:255',
+            'status_penerimaan' => ['required', Rule::in(Kelayakan::daftarStatus())],
+            'sumber_url' => 'nullable|url|max:500',
+            'diverifikasi_at' => 'nullable|date|before_or_equal:today',
         ]);
 
         // Random Index yang tersedia hanya sampai 10
@@ -55,6 +62,12 @@ class AlternatifController extends Controller
         $alternatif->fill([
             'nama' => $data['nama'],
             'alamat' => $data['alamat'] ?? null,
+            'persyaratan' => $data['persyaratan'] ?? null,
+            'kuota' => $data['kuota'] ?? null,
+            'periode' => $data['periode'] ?? null,
+            'status_penerimaan' => $data['status_penerimaan'],
+            'sumber_url' => $data['sumber_url'] ?? null,
+            'diverifikasi_at' => $data['diverifikasi_at'] ?? null,
             'aktif' => $request->boolean('aktif'),
         ])->save();
 

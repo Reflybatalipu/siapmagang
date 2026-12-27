@@ -16,7 +16,8 @@
                 <div class="grow">
                     <p class="text-base font-bold">{{ $a->nama }}</p>
                     <p class="text-sm text-tinta/60">
-                        {{ $a->aktif ? 'Aktif' : 'Nonaktif' }}
+                        {{ $a->aktif ? 'Aktif' : 'Nonaktif' }} · {{ $a->labelStatus() }}
+                        @if ($a->peringatan()) · <span class="font-bold text-maron">perlu diperiksa</span> @endif
                     </p>
                 </div>
                 <i class="fa-solid fa-pen text-maron" aria-hidden="true"></i>

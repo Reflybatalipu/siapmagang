@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alternatif;
+use App\Services\Kelayakan;
 use App\Models\Kriteria;
 use App\Models\PerbandinganTempat;
 use App\Models\Sesi;
@@ -219,13 +220,16 @@ class PenilaianController extends Controller
             'hasil' => $hasil,
             'kriteria' => $kriteria,
             'alasan' => $this->explanation->buat($hasil, $kriteria->all()),
+            'belumBisa' => Alternatif::where('aktif', true)->where('status_penerimaan', Kelayakan::TIDAK_MENERIMA)->orderBy('nama')->get(),
         ]);
     }
 
     /** @return array{0: \Illuminate\Support\Collection, 1: \Illuminate\Support\Collection} */
     private function dataTempat(): array
     {
-        $aktif = Alternatif::where('aktif', true)->orderBy('id')->get()->keyBy('id');
+        $aktif = Alternatif::where('aktif', true)
+            ->where('status_penerimaan', '!=', Kelayakan::TIDAK_MENERIMA)
+            ->orderBy('id')->get()->keyBy('id');
         $baris = PerbandinganTempat::all();
 
         $lengkap = $this->matriks->yangLengkap($aktif->keys()->all(), Kriteria::pluck('id')->all(), $baris);

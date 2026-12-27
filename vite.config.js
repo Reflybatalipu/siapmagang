@@ -26,7 +26,7 @@ export default defineConfig({
         host: '0.0.0.0',
         cors: true,
         hmr: {
-            host: '192.168.88.52',
+            host: '10.71.162.20',
         },
     },
 });

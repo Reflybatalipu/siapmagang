@@ -50,7 +50,7 @@ class PeringkatTest extends TestCase
         $peringkat = (new Ranking)->hitung($lokal, $kriteria['bobot']);
 
         $this->assertSame([1, 2, 3, 4], array_column($peringkat, 'alternatif_id'));
-        foreach ([0.3178, 0.2631, 0.2115, 0.2076] as $i => $harapan) {
+        foreach ([0.3175, 0.2631, 0.2117, 0.2077] as $i => $harapan) {
             $this->assertEqualsWithDelta($harapan, $peringkat[$i]['skor'], 0.0001);
         }
     }

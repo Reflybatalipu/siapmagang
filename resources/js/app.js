@@ -54,7 +54,7 @@ if (form) {
             const [a, b] = l.dataset.langkah.split('_').map((k) => id.indexOf(k));
             const s = Number(l.querySelector('input:checked').value);
             const t = Math.abs(s) + 1;
-            const kebalikan = Math.round(100 / t) / 100; // sama dengan AhpCalculator
+            const kebalikan = 1 / t; // eksak, sama dengan AhpCalculator
             [m[a][b], m[b][a]] = s <= 0 ? [t, kebalikan] : [kebalikan, t];
         }
 
@@ -148,7 +148,7 @@ if (matriks) {
 
             const v = Number(s.value);
             const t = Math.abs(v) + 1;
-            const kebalikan = Math.round(100 / t) / 100; // sama dengan AhpCalculator
+            const kebalikan = 1 / t; // eksak, sama dengan AhpCalculator
             [m[i][j], m[j][i]] = v <= 0 ? [t, kebalikan] : [kebalikan, t];
             cermin.textContent = v < 0 ? `1/${t}` : String(t);
         }

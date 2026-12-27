@@ -39,13 +39,65 @@
         @endforeach
     </ol>
 
+    <h2 class="mt-8 text-lg font-extrabold">Cek dulu sebelum mendaftar</h2>
+    <p class="mt-1 text-sm text-tinta/70">Peringkat di atas hanya menilai kecocokan. Pastikan kamu memenuhi syarat dan tempatnya sedang menerima.</p>
+    <div class="mt-3 space-y-3">
+        @foreach ($hasil as $h)
+            @php($t = $h->alternatif)
+            <details class="kartu" @if ($loop->first) open @endif>
+                <summary class="flex cursor-pointer items-center gap-2 text-base font-bold">
+                    <span class="grow">{{ $t->nama }}</span>
+                    <span class="rounded-full bg-maron-muda px-3 py-1 text-xs font-bold text-maron">{{ $t->labelStatus() }}</span>
+                </summary>
+                <dl class="mt-3 space-y-2 text-sm leading-relaxed">
+                    <div><dt class="font-bold">Persyaratan</dt><dd class="whitespace-pre-line text-tinta/80">{{ $t->persyaratan ?: 'Belum dicatat.' }}</dd></div>
+                    <div><dt class="font-bold">Kuota</dt><dd class="text-tinta/80">{{ $t->kuota ?: 'Belum dicatat.' }}</dd></div>
+                    <div><dt class="font-bold">Periode</dt><dd class="text-tinta/80">{{ $t->periode ?: 'Belum dicatat.' }}</dd></div>
+                    <div><dt class="font-bold">Diverifikasi</dt><dd class="text-tinta/80">{{ $t->diverifikasi_at?->translatedFormat('j F Y') ?? 'Belum diverifikasi' }}</dd></div>
+                </dl>
+                @if ($t->peringatan())
+                    <p class="mt-3 flex gap-2 rounded-2xl bg-maron-muda p-3 text-sm font-semibold text-maron">
+                        <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+                        <span>{{ $t->peringatan() }}</span>
+                    </p>
+                @endif
+                @if ($t->sumber_url)
+                    <a href="{{ $t->sumber_url }}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex h-11 items-center gap-2 text-sm font-bold text-maron underline">
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Buka sumber
+                    </a>
+                @endif
+            </details>
+        @endforeach
+    </div>
+
+    @if ($belumBisa->isNotEmpty())
+        <h2 class="mt-8 text-lg font-extrabold">Belum bisa dipilih</h2>
+        <p class="mt-1 text-sm text-tinta/70">Tempat berikut sedang tidak menerima mahasiswa magang, jadi tidak ikut diperingkat.</p>
+        <ul class="mt-3 space-y-2">
+            @foreach ($belumBisa as $t)
+                <li class="kartu text-sm"><span class="font-bold">{{ $t->nama }}</span>
+                    @if ($t->periode) <span class="text-tinta/70"> · {{ $t->periode }}</span> @endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
+
     <h2 class="mt-8 text-lg font-extrabold">Seberapa penting tiap hal</h2>
+    @php
+        // Pembulatan hanya untuk tampilan: metode sisa terbesar agar jumlah persen selalu 100.
+        $persen = array_map(fn ($n) => (int) floor($n * 100), $bobot);
+        $sisa = array_map(fn ($n) => $n * 100 - floor($n * 100), $bobot);
+        arsort($sisa);
+        foreach (array_slice(array_keys($sisa), 0, 100 - array_sum($persen)) as $id) {
+            $persen[$id]++;
+        }
+    @endphp
     <div class="kartu mt-3 space-y-3">
         @foreach ($bobot as $id => $nilai)
             <div>
                 <div class="flex justify-between text-sm font-semibold">
                     <span>{{ $kriteria[$id] }}</span>
-                    <span class="tabular-nums">{{ round($nilai * 100) }}%</span>
+                    <span class="tabular-nums">{{ $persen[$id] }}%</span>
                 </div>
                 <div class="mt-1 h-2 rounded-full bg-maron-muda" aria-hidden="true">
                     <div class="h-full rounded-full bg-maron" style="width: {{ round($nilai * 100, 1) }}%"></div>
